@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Insecure Demo</title>
+</head>
+<body>
+    <h1>Welcome to the Dashboard</h1>
+    
+    <div id="content">
+        <p>This is some content.
+        
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const name = urlParams.get('name') || 'Guest';
+        document.write("<h3>Hello, " + name + "</h3>");
+    </script>
+</body>
+</html>
