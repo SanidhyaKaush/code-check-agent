@@ -21,3 +21,15 @@ ENV/
 # ADK and system artifacts
 .adk/
 .gemini/
+
+# Databases (e.g., users.db created when testing code check scripts)
+*.db
+*.sqlite
+*.sqlite3
+
+# Local logs
+*.log
+
+# Readme files (as requested)
+README.md
+readme.md

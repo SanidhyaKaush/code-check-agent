@@ -52,47 +52,14 @@ def print_event(event, verbose=False):
             sys.stdout.write(part.text)
             sys.stdout.flush()
 
-async def run_agent_workflow(target_path: str, is_dir: bool, verbose: bool):
-    session_service = InMemorySessionService()
-    runner = Runner(
-        app_name="code_checker",
-        agent=root_agent,
-        session_service=session_service,
-        auto_create_session=True
-    )
-
-    user_id = "local_user"
-    session_id = "session_1"
-
-    # Construct the initial user prompt based on target path
-    path_type = "directory" if is_dir else "file"
-    prompt = f"Please check the {path_type} located at '{target_path}'."
-    
-    new_message = types.Content(
-        role="user",
-        parts=[types.Part(text=prompt)]
-    )
-
-    print("=" * 60)
-    print(f"[Start] Initializing Code Checker Agent...")
-    print(f"[Target] {path_type}: {os.path.abspath(target_path)}")
-    print("=" * 60)
-    print()
-
-    # Track text streaming to avoid duplicating final non-partial events
-    # If the event is partial, we print the text delta/accumulation.
-    # In some ADK versions, event.content.parts accumulates the entire response text.
-    # We keep track of the length of text already printed for the current turn.
+async def execute_agent_turn(runner, user_id: str, session_id: str, message: types.Content, verbose: bool, max_retries=3, retry_delay=4):
     printed_len = 0
-    max_retries = 3
-    retry_delay = 4
-
     for attempt in range(max_retries):
         try:
             async for event in runner.run_async(
                 user_id=user_id,
                 session_id=session_id,
-                new_message=new_message
+                new_message=message
             ):
                 if not event.content or not event.content.parts:
                     continue
@@ -141,9 +108,62 @@ async def run_agent_workflow(target_path: str, is_dir: bool, verbose: bool):
             else:
                 raise e
 
+async def run_agent_workflow(target_path: str, is_dir: bool, verbose: bool):
+    session_service = InMemorySessionService()
+    runner = Runner(
+        app_name="code_checker",
+        agent=root_agent,
+        session_service=session_service,
+        auto_create_session=True
+    )
+
+    user_id = "local_user"
+    session_id = "session_1"
+
+    # Construct the initial user prompt based on target path
+    path_type = "directory" if is_dir else "file"
+    prompt = f"Please check the {path_type} located at '{target_path}'."
+    
+    new_message = types.Content(
+        role="user",
+        parts=[types.Part(text=prompt)]
+    )
+
+    print("=" * 60)
+    print(f"[Start] Initializing Code Checker Agent...")
+    print(f"[Target] {path_type}: {os.path.abspath(target_path)}")
+    print("=" * 60)
+    print()
+
+    await execute_agent_turn(runner, user_id, session_id, new_message, verbose)
+
     print("\n" + "=" * 60)
     print("[Success] Analysis Complete.")
     print("=" * 60)
+
+    # Ask the user if they want to fix the problems
+    try:
+        user_choice = input("\nDo you want to fix the problems? (yes/no): ").strip().lower()
+        if user_choice in ('yes', 'y'):
+            print("\n" + "=" * 60)
+            print("[Action] Fixing vulnerabilities...")
+            print("=" * 60)
+            print()
+
+            fix_prompt = "Please fix the identified vulnerabilities by writing the corrected code back to the files."
+            fix_message = types.Content(
+                role="user",
+                parts=[types.Part(text=fix_prompt)]
+            )
+            await execute_agent_turn(runner, user_id, session_id, fix_message, verbose)
+
+            print("\n" + "=" * 60)
+            print("[Success] Fixing Complete.")
+            print("=" * 60)
+        else:
+            print("\nFixing skipped by user.")
+    except Exception as e:
+        print(f"\nAn error occurred during fixing: {e}")
 
 def main():
     parser = argparse.ArgumentParser(description="Google ADK Code Checker Agent CLI")
