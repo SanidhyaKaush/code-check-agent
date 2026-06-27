@@ -32,7 +32,6 @@ def list_files(directory: str) -> str:
 
         files_found = []
         for root, dirs, files in os.walk(dir_path):
-            # Prune directory search recursively
             dirs[:] = [d for d in dirs if d not in ignored_dirs and not d.startswith('.')]
             for file in files:
                 ext = Path(file).suffix.lower()
@@ -66,7 +65,6 @@ def read_file(filepath: str) -> str:
         if not file_path.is_file():
             return f"Error: Path '{filepath}' is a directory, not a file."
 
-        # Read file with UTF-8 encoding
         with open(file_path, 'r', encoding='utf-8', errors='replace') as f:
             content = f.read()
         return content
@@ -88,7 +86,6 @@ def write_file(filepath: str, content: str) -> str:
     """
     try:
         file_path = Path(filepath).resolve()
-        # Ensure parent directories exist
         file_path.parent.mkdir(parents=True, exist_ok=True)
         with open(file_path, 'w', encoding='utf-8') as f:
             f.write(content)
@@ -146,7 +143,6 @@ def read_all_code_files(directory: str) -> str:
     except Exception as e:
         return f"Error reading all files: {str(e)}"
 
-# Define the ADK Code Checker Agent
 root_agent = Agent(
     name="code_checker_agent",
     model="gemini-2.5-flash",
